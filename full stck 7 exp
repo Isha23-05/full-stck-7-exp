@@ -1,0 +1,523 @@
+// backend/server.js
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+app.use(cors());
+
+const PORT = 5000;
+
+// Sample product data
+const products = [
+  { id: 1, name: "Laptop", price: 1200 },
+  { id: 2, name: "Mouse", price: 25 },
+  { id: 3, name: "Keyboard", price: 45 },
+];
+
+// API endpoint
+app.get("/api/products", (req, res) => {
+  res.json(products);
+});
+
+// Start the server
+app.listen(PORT, () => {
+  console.log(`✅ Backend server running at http://localhost:${PORT}`);
+});
+
+--practice 2--
+import { configureStore } from "@reduxjs/toolkit";
+import cartReducer from "../features/cartSlice";
+
+export const store = configureStore({
+  reducer: {
+    cart: cartReducer,
+  },
+});
+import { createSlice } from "@reduxjs/toolkit";
+
+const initialState = {
+  items: [],
+};
+
+const cartSlice = createSlice({
+  name: "cart",
+  initialState,
+  reducers: {
+    addToCart: (state, action) => {
+      const product = action.payload;
+      const existing = state.items.find((item) => item.id === product.id);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        state.items.push({ ...product, quantity: 1 });
+      }
+    },
+    removeFromCart: (state, action) => {
+      state.items = state.items.filter((item) => item.id !== action.payload);
+    },
+    updateQuantity: (state, action) => {
+      const { id, quantity } = action.payload;
+      const item = state.items.find((i) => i.id === id);
+      if (item && quantity > 0) {
+        item.quantity = quantity;
+      }
+    },
+  },
+});
+
+export const { addToCart, removeFromCart, updateQuantity } = cartSlice.actions;
+export default cartSlice.reducer;
+import React from "react";
+import { useDispatch } from "react-redux";
+import { addToCart } from "../features/cartSlice";
+
+const ProductList = () => {
+  const dispatch = useDispatch();
+
+  const products = [
+    { id: 1, name: "Laptop", price: 1200 },
+    { id: 2, name: "Mouse", price: 25 },
+    { id: 3, name: "Keyboard", price: 45 },
+  ];
+
+  return (
+    <div>
+      <h2>Products</h2>
+      <div className="product-grid">
+        {products.map((product) => (
+          <div className="card" key={product.id}>
+            <h3>{product.name}</h3>
+            <p>${product.price}</p>
+            <button onClick={() => dispatch(addToCart(product))}>
+              Add to Cart
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default ProductList;
+import React from "react";
+import { useSelector, useDispatch } from "react-redux";
+import { removeFromCart, updateQuantity } from "../features/cartSlice";
+
+const Cart = () => {
+  const cartItems = useSelector((state) => state.cart.items);
+  const dispatch = useDispatch();
+
+  const totalPrice = cartItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+
+  return (
+    <div>
+      <h2>Shopping Cart</h2>
+      {cartItems.length === 0 ? (
+        <p>Your cart is empty.</p>
+      ) : (
+        <>
+          {cartItems.map((item) => (
+            <div key={item.id} className="cart-item">
+              <span>
+                {item.name} (${item.price})
+              </span>
+              <input
+                type="number"
+                min="1"
+                value={item.quantity}
+                onChange={(e) =>
+                  dispatch(
+                    updateQuantity({
+                      id: item.id,
+                      quantity: Number(e.target.value),
+                    })
+                  )
+                }
+              />
+              <button onClick={() => dispatch(removeFromCart(item.id))}>
+                Remove
+              </button>
+            </div>
+          ))}
+          <h3>Total: ${totalPrice}</h3>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default Cart;
+import React from "react";
+import ProductList from "./components/ProductList";
+import Cart from "./components/Cart";
+import "./App.css";
+
+function App() {
+  return (
+    <div className="container">
+      <h1>My Shop</h1>
+      <ProductList />
+      <Cart />
+    </div>
+  );
+}
+
+export default App;
+/* App.css */
+
+.container {
+  text-align: center;
+  border: 1px solid #333;
+  padding: 20px;
+  margin: 30px;
+  font-family: Arial, sans-serif;
+}
+
+h1, h2, h3 {
+  margin: 10px 0;
+}
+
+.product-grid {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 20px 0;
+}
+
+.card {
+  border: 1px solid #ccc;
+  padding: 20px;
+  border-radius: 10px;
+  width: 150px;
+  transition: 0.3s;
+}
+
+.card:hover {
+  transform: scale(1.05);
+  border-color: #007bff;
+}
+
+button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+button:hover {
+  background-color: #0056b3;
+}
+
+.cart-item {
+  margin: 10px;
+}
+
+input[type="number"] {
+  width: 50px;
+  text-align: center;
+}
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { Provider } from "react-redux";
+import { store } from "./app/store";
+import App from "./App";
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(
+  <Provider store={store}>
+    <App />
+  </Provider>
+);
+
+
+--practice 3--
+{
+  "name": "chat-backend",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2"
+  }
+}
+// backend/server.js
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+const cors = require("cors");
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: "*" } // allow all origins for local dev
+});
+
+const PORT = process.env.PORT || 5000;
+
+// In-memory message history (keeps last N messages)
+const MESSAGE_HISTORY_LIMIT = 100;
+const messageHistory = [];
+
+// Simple health route
+app.get("/", (req, res) => res.json({ status: "Chat server running" }));
+
+io.on("connection", (socket) => {
+  console.log("New client connected:", socket.id);
+
+  // Send recent message history to the newly connected client
+  socket.emit("history", messageHistory);
+
+  // Handle 'join' event: user joins with a name
+  socket.on("join", (username) => {
+    socket.data.username = username;
+    const joinMsg = {
+      user: "System",
+      text: `${username} joined the chat`,
+      time: new Date().toLocaleTimeString(),
+    };
+    // broadcast join to others
+    socket.broadcast.emit("chatMessage", joinMsg);
+    // store in history
+    messageHistory.push(joinMsg);
+    if (messageHistory.length > MESSAGE_HISTORY_LIMIT) messageHistory.shift();
+  });
+
+  // Handle incoming chat messages
+  socket.on("chatMessage", (msg) => {
+    // msg expected: { user, text, time }
+    const message = {
+      user: msg.user,
+      text: msg.text,
+      time: msg.time || new Date().toLocaleTimeString(),
+    };
+    // save to history
+    messageHistory.push(message);
+    if (messageHistory.length > MESSAGE_HISTORY_LIMIT) messageHistory.shift();
+
+    // broadcast to all clients
+    io.emit("chatMessage", message);
+  });
+
+  socket.on("disconnect", () => {
+    const username = socket.data.username;
+    if (username) {
+      const leftMsg = {
+        user: "System",
+        text: `${username} left the chat`,
+        time: new Date().toLocaleTimeString(),
+      };
+      socket.broadcast.emit("chatMessage", leftMsg);
+      messageHistory.push(leftMsg);
+      if (messageHistory.length > MESSAGE_HISTORY_LIMIT) messageHistory.shift();
+    }
+    console.log("Client disconnected:", socket.id);
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`✅ Socket.io server running at http://localhost:${PORT}`);
+});
+
+
+import React from "react";
+import ReactDOM from "react-dom/client";
+import "./App.css";
+import App from "./App";
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+import React, { useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
+
+const SOCKET_SERVER_URL = "http://localhost:5000"; // change if backend different
+
+function App() {
+  const [name, setName] = useState("");
+  const [joinedName, setJoinedName] = useState("");
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState([]);
+  const socketRef = useRef(null);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    // create socket connection
+    socketRef.current = io(SOCKET_SERVER_URL);
+
+    // receive message history
+    socketRef.current.on("history", (history) => {
+      setMessages(history || []);
+    });
+
+    // receive single chat message
+    socketRef.current.on("chatMessage", (msg) => {
+      setMessages((prev) => [...prev, msg]);
+    });
+
+    return () => {
+      socketRef.current.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    // scroll to bottom on new messages
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleJoin = (e) => {
+    e.preventDefault();
+    const trimmed = (name || "").trim();
+    if (!trimmed) return;
+    setJoinedName(trimmed);
+    socketRef.current.emit("join", trimmed);
+  };
+
+  const handleSend = (e) => {
+    e.preventDefault();
+    const trimmed = (message || "").trim();
+    if (!trimmed || !joinedName) return;
+
+    const msgObj = {
+      user: joinedName,
+      text: trimmed,
+      time: new Date().toLocaleTimeString(),
+    };
+    socketRef.current.emit("chatMessage", msgObj);
+    setMessage("");
+    // we let server broadcast message back rather than adding locally
+  };
+
+  return (
+    <div className="page">
+      <h1>Real-Time Chat</h1>
+
+      <div className="chat-wrapper">
+        <div className="chat-box">
+          <form className="join-form" onSubmit={handleJoin}>
+            <input
+              type="text"
+              placeholder="Enter your name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={!!joinedName}
+            />
+            {!joinedName ? (
+              <button type="submit">Join</button>
+            ) : (
+              <div className="joined">You: <b>{joinedName}</b></div>
+            )}
+          </form>
+
+          <div className="messages">
+            {messages.map((m, idx) => (
+              <div key={idx} className="message">
+                <b>{m.user}</b> [{m.time}]: {m.text}
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <form className="send-form" onSubmit={handleSend}>
+            <input
+              type="text"
+              placeholder="Type your message..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              disabled={!joinedName}
+            />
+            <button type="submit" disabled={!joinedName || !message.trim()}>
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <p className="note">Open multiple windows or devices to test real-time chat.</p>
+    </div>
+  );
+}
+
+export default App;
+/* App.css - basic layout similar to your screenshot */
+.page {
+  font-family: Georgia, "Times New Roman", Times, serif;
+  padding: 12px;
+}
+h1 {
+  text-align: center;
+  margin: 0 0 10px 0;
+}
+.chat-wrapper {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+.chat-box {
+  width: 420px;
+  border: 1px solid #000;
+  padding: 10px;
+  box-sizing: border-box;
+}
+.join-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.join-form input {
+  flex: 1;
+  padding: 8px;
+}
+.join-form button {
+  padding: 8px 12px;
+  background: #0b5cff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+.joined {
+  padding: 8px;
+  font-weight: bold;
+}
+.messages {
+  height: 260px;
+  border: 1px solid #d3d3d3;
+  padding: 8px;
+  overflow-y: auto;
+  background: #fff;
+  margin-bottom: 8px;
+}
+.message {
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.send-form {
+  display: flex;
+  gap: 8px;
+}
+.send-form input {
+  flex: 1;
+  padding: 8px;
+}
+.send-form button {
+  padding: 8px 14px;
+  background: #0b5cff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+.note {
+  text-align: center;
+  margin-top: 10px;
+}
